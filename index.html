@@ -15,7 +15,9 @@
   For comparison, 0.022 is the CS2 / Source yaw. It is not THE FINALS' value.
 
   HOW TO CHANGE IT
-    On the page:  type it in the "Yaw" field, or measure it in-game with
+    Easiest:      step 2 on the page ("Match my PS5 speed") measures it with
+                  your own mouse. No DPI or ruler needed.
+    By hand:      under "More tools", type it in the "Yaw" field, or measure it in-game with
                   "Verify the yaw value" and press "Use this yaw".
                   It is saved in your browser.
     In the code:  edit DEFAULTS.yaw at the top of the <script>. A yaw already
@@ -86,6 +88,12 @@
   #chart svg { display: block; width: 100%; height: 230px; }
   #chart text { font-size: 12px; fill: var(--muted); }
   #tip { position: absolute; pointer-events: none; background: var(--dark); color: #fff; font-size: .82rem; padding: 6px 9px; border-radius: 4px; white-space: nowrap; }
+  .step { padding: 18px 0; border-top: 1px solid var(--line); }
+  .step ol { margin: 0 0 14px; padding-left: 1.3em; max-width: 72ch; }
+  .stack { display: grid; gap: 24px; }
+  #more { border: 0; margin: 0; padding: 0; }
+  #msg { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; padding: 12px 18px; background: var(--dark); color: #fff; border-radius: 6px; font-weight: 700; }
+  #msg:empty { display: none; }
   #arena { position: fixed; inset: 0; z-index: 10; background: #0c0d10; }
   #arena canvas { width: 100%; height: 100%; display: block; }
 </style>
@@ -95,14 +103,42 @@
   <h1>The Finals Sensitivity Finder</h1>
   <h2>How to use</h2>
   <ol>
-    <li><b>Enter your settings</b>: in-game sensitivity and mouse DPI.</li>
-    <li><b>Verify the yaw</b> with the in-game measurement below. Until you do, cm/360 is only an estimate.</li>
-    <li><b>Run the flick test</b>: turn to each target and click once. Two or three runs beat one.</li>
-    <li><b>Adjust in small steps</b>, run it again, and compare your saved results.</li>
+    <li><b>Plug your PS5 mouse into this computer.</b> You don't need to know its DPI.</li>
+    <li><b>Match the speed</b>, so the test turns exactly like your game.</li>
+    <li><b>Play the finder</b>, about 3 minutes of shooting and tracking at different speeds.</li>
+    <li><b>Set the number it gives you</b> in THE FINALS.</li>
   </ol>
 </div></header>
 
 <main class="wrap">
+<section aria-labelledby="h-find">
+  <h2 id="h-find">Find my sensitivity</h2>
+  <div class="step"><h3>1. Your current setting</h3>
+    <label style="max-width:300px">Mouse Look Sensitivity in THE FINALS<input id="sens" type="number" min="0.0001" step="any" required></label>
+  </div>
+  <div class="step"><h3>2. Match your PS5 speed</h3>
+    <ol>
+      <li>On the PS5, in the practice range, point at a thin edge. Don't aim down sights.</li>
+      <li>Put a piece of tape next to the mouse. Slide the mouse right until you have turned one full circle, back to that edge. Put a second piece of tape there.</li>
+      <li>Plug the mouse into this computer, press the button below, and slide from the first tape to the second.</li>
+    </ol>
+    <button id="startMatch" data-drill>Match my PS5 speed</button>
+    <p class="answer" id="matchOut" aria-live="polite" style="margin-top:10px"></p>
+  </div>
+  <div class="step"><h3>3. Play the finder</h3>
+    <p>Red circles to shoot are your <b>one-shot weapons</b>. The moving circle to follow is your <b>automatic weapons</b>. The speed changes between rounds without telling you. <b>Press Esc to exit.</b></p>
+    <button class="primary" id="startFind" data-drill>Start the finder (3 minutes)</button>
+  </div>
+  <div id="found" class="step" tabindex="-1" hidden>
+    <div class="out"><p id="foundLead" style="margin:0"></p><div class="big" id="foundNum"></div><p id="foundWhy"></p></div>
+    <div class="scroll"><table><thead><tr><th>Sensitivity</th><th>One-shot: hits</th><th>One-shot: time</th><th>Automatic: on target</th><th>Overall (100 = your average)</th></tr></thead><tbody id="foundRows"></tbody></table></div>
+    <p class="note" id="foundNote" style="margin:12px 0"></p>
+    <button id="applyFound" hidden></button>
+  </div>
+</section>
+
+<details id="more"><summary>More tools: single drills, saved results, cm/360 converter</summary>
+<div class="stack">
 <section aria-labelledby="h-conv">
   <h2 id="h-conv">Sensitivity converter</h2>
   <p class="warn"><b>Verify the yaw value for THE FINALS before relying on these results.</b>
@@ -110,11 +146,10 @@
   <div class="cols">
     <div>
       <div class="fields">
-        <label>In-game sensitivity<input id="sens" type="number" min="0.0001" step="any" required></label>
         <label>Mouse DPI<input id="dpi" type="number" min="1" step="any" required></label>
         <label>Yaw (verify)<input id="yaw" type="number" min="0.0000001" step="any" required></label>
       </div>
-      <p class="note">Formula: <code>cm/360 = (360 / (yaw × sensitivity × DPI)) × 2.54</code><br><code id="worked"></code></p>
+      <p class="note">Uses the sensitivity from step 1. If you don't know your DPI, ignore cm/360; the finder doesn't need it.<br>Formula: <code>cm/360 = (360 / (yaw × sensitivity × DPI)) × 2.54</code><br><code id="worked"></code></p>
     </div>
     <div class="out" aria-live="polite">
       <div><span class="big" id="cm">–</span> <span class="unit">cm/360</span></div>
@@ -137,7 +172,7 @@
     <summary>Verify the yaw value (about 2 minutes in-game)</summary>
     <div>
       <ol>
-        <li>Enter the sensitivity and DPI you use in-game above. Turn off mouse acceleration.</li>
+        <li>Enter the sensitivity (step 1) and DPI you use in-game. Turn off mouse acceleration.</li>
         <li>In THE FINALS practice range, without zooming, line your crosshair up with a thin edge.</li>
         <li>Move the mouse sideways along a ruler until you have turned fully and are back on that edge. More turns give a better result.</li>
         <li>Enter the total distance and number of turns.</li>
@@ -181,7 +216,6 @@
       </div>
     </div>
   </details>
-  <p id="msg" role="status" class="answer" style="margin:14px 0 0"></p>
 </section>
 
 <section id="result" aria-labelledby="h-res" tabindex="-1" hidden>
@@ -213,16 +247,21 @@
     </table></div>
   </div>
 </section>
+</div></details>
 </main>
+<p id="msg" role="status"></p>
 
 <div id="arena" hidden><canvas id="cv"></canvas></div>
 
 <script>
 "use strict";
 /* ---------- Settings you may want to edit ---------- */
-const DEFAULTS = { sens: 30, dpi: 800, yaw: 0.001 /* VERIFY for THE FINALS */, fov: 100, target: 35 };
+const DEFAULTS = { sens: 100, dpi: 800, yaw: 0.001 /* VERIFY for THE FINALS */, fov: 100, target: 35 };
 const FLICK = { targets: 20, timeoutMs: 5000, gapMs: 400 };
 const TRACK = { seconds: 30, radius: 2.2 };
+// The finder: every speed gets the same flick distances (degrees), then tracking.
+const FINDER = { warmup: 5, flicks: [6, 10, 14, 20, 28, 36, 45, 60, 80, 100, 130, 160], trackSeconds: 15, minGain: 5 };
+const MAX_SENS = 100;   // the in-game slider stops here
 // First-stop bias (% of flick distance) that still counts as "about right".
 // Lopsided on purpose: a small undershoot followed by a correction is normal aiming.
 const BAND = { under: -8, over: 4 };
@@ -241,17 +280,22 @@ const signed = (v, d = 1) => { const s = Math.abs(v).toFixed(d); return (Number(
 // The in-game slider favours whole numbers, so round larger values to them.
 const niceSens = v => v >= 10 ? Math.round(v) : Number(v.toPrecision(3));
 
+let sayTimer;
+function say(t) { clearTimeout(sayTimer); $("msg").textContent = t; if (t) sayTimer = setTimeout(() => $("msg").textContent = "", 9000); }
+
 /* ---------- Storage ---------- */
 const KEY = "finalsSensitivityFinder.v1";
-let settings = { ...DEFAULTS }, runs = [];
+let settings = { ...DEFAULTS }, runs = [], finds = [], matched = null; // matched = the yaw measured in step 2
 try {
   const d = JSON.parse(localStorage.getItem(KEY)) || {};
   for (const k in DEFAULTS) if (Number.isFinite(d.settings?.[k]) && d.settings[k] > 0) settings[k] = d.settings[k];
   if (Array.isArray(d.runs)) runs = d.runs.filter(r => r && (r.type === "flick" || r.type === "track") && [r.t, r.sens, r.dpi, r.yaw].every(Number.isFinite));
+  if (Array.isArray(d.finds)) finds = d.finds.filter(x => x && Number.isFinite(x.yaw) && Array.isArray(x.rows) && x.rows.length && x.rows.every(q => [q.sens, q.acc, q.ms, q.track].every(Number.isFinite)));
+  if (Number.isFinite(d.matched)) matched = d.matched;
 } catch { /* unreadable data: start fresh */ }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ settings, runs })); }
-  catch { $("msg").textContent = "Your browser blocked saving, so results will be lost when you close this page."; }
+  try { localStorage.setItem(KEY, JSON.stringify({ settings, runs, finds, matched })); }
+  catch { say("Your browser blocked saving, so results will be lost when you close this page."); }
 }
 
 /* ---------- Converter ---------- */
@@ -274,8 +318,10 @@ function update() {
   const cy = measuredYaw();
   $("calOut").textContent = cy ? `Measured yaw: ${num(cy)} (currently using ${y ?? "–"})` : "";
   $("useYaw").disabled = !cy;
-  document.querySelectorAll("[data-drill]").forEach(b => b.disabled = !(ok && val("fov")));
+  document.querySelectorAll("[data-drill]").forEach(b => b.disabled = !(s && y && val("fov")));
+  $("matchOut").textContent = isMatched() ? "Matched. The test now turns like your PS5." : "Not matched yet. You can still play, but the number will only be a guess.";
 }
+const isMatched = () => matched !== null && matched === settings.yaw;
 function measuredYaw() {
   const c = val("calCm"), n = val("calTurns"), s = val("sens"), d = val("dpi");
   return c && n && s && d ? calcYaw(c, n, s, d) : null;
@@ -283,7 +329,7 @@ function measuredYaw() {
 function setField(id, v) { $(id).value = v; update(); save(); }
 document.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { update(); save(); }));
 $("useTarget").onclick = () => setField("sens", niceSens(calcSens(val("target"), val("dpi"), val("yaw"))));
-$("useYaw").onclick = () => setField("yaw", num(measuredYaw()));
+$("useYaw").onclick = () => { matched = Number(num(measuredYaw())); setField("yaw", matched); };
 
 /* ---------- 3D view: directions are {yaw, pitch} in degrees ---------- */
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -344,28 +390,30 @@ function text(s, x, y, size, color = "#fff", align = "center") { ctx.fillStyle =
 let run = null, starting = false;
 async function begin(mode) {
   if (run || starting) return;
-  starting = true; $("msg").textContent = ""; $("arena").hidden = false;
+  starting = true; say(""); $("arena").hidden = false;
   let raw = true;
   try {
     try { await cv.requestPointerLock({ unadjustedMovement: true }); }
     catch (e) { if (e.name !== "NotSupportedError") throw e; raw = false; await cv.requestPointerLock(); }
   } catch {
     $("arena").hidden = true; starting = false;
-    $("msg").textContent = "Chrome did not capture the mouse. Wait two seconds after pressing Esc, then start again.";
+    say("Chrome did not capture the mouse. Wait two seconds after pressing Esc, then start again.");
     return;
   }
   starting = false;
   document.activeElement?.blur();
   const { sens, dpi, yaw } = settings;
   run = { mode, raw, sens, dpi, yaw, aim: { yaw: 0, pitch: 0 }, k: sens * yaw, countX: 0, countY: 0,
-          startAt: performance.now() + (mode === "dpi" ? 0 : 3000), last: performance.now(), live: false, shots: [], hold: 0, total: 0 };
+          startAt: performance.now() + (mode === "dpi" || mode === "match" ? 0 : 3000), last: performance.now(), live: false, shots: [], hold: 0, total: 0 };
   if (mode === "flick") run.plan = flickPlan();
+  if (mode === "track") run.trackSecs = TRACK.seconds;
+  if (mode === "find") { run.current = sens; run.stages = finderStages(sens); run.stage = 0; startStage(); }
   resize(); requestAnimationFrame(frame);
 }
 function endRun(message) {
   run = null; $("arena").hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
-  if (message) $("msg").textContent = message;
+  if (message) say(message);
 }
 document.addEventListener("pointerlockchange", () => {
   if (!document.pointerLockElement && run) endRun("Drill stopped. That run was not saved.");
@@ -378,7 +426,7 @@ document.addEventListener("mousemove", e => {
 });
 document.addEventListener("mousedown", e => {
   if (!run || e.button !== 0 || document.pointerLockElement !== cv) return;
-  if (run.mode === "dpi") finishDpi(); else if (run.mode === "flick" && run.cur) shoot(performance.now(), false);
+  if (run.mode === "dpi") finishDpi(); else if (run.mode === "match") matchClick(); else if (run.mode === "flick" && run.cur) shoot(performance.now(), false);
 });
 function frame() {
   if (!run) return;
@@ -387,9 +435,15 @@ function frame() {
   if (run.mode === "dpi") {
     text("Move the mouse exactly 10 cm to the right, then click", W / 2, H / 2 - 30, 24);
     text(`${Math.round(run.countX)} counts`, W / 2, H / 2 + 24, 36);
+  } else if (run.mode === "match") {
+    text(run.from === undefined ? "Put the mouse at the first tape, then click" : "Slide right to the second tape, then click", W / 2, H / 2, 26);
   } else {
     drawGrid(run.aim);
-    if (now < run.startAt) { text(Math.ceil((run.startAt - now) / 1000), W / 2, H / 2 - 60, 72); }
+    if (now < run.startAt) { text(Math.ceil((run.startAt - now) / 1000), W / 2, H / 2 - 60, 72);
+      if (run.stages) {
+        text(run.stage ? `Round ${run.stage} of ${run.stages.length - 1}` : "Warm-up (not counted)", W / 2, H / 2 + 80, 20);
+        text(run.mode === "flick" ? "One-shot weapons: move to the circle and click once" : "Automatic weapons: keep the crosshair on the circle", W / 2, H / 2 + 112, 24);
+      } }
     else { run.mode === "flick" ? flickFrame(now, dt) : trackFrame(now, dt); }
     if (!run) return;
     drawCrosshair();
@@ -399,11 +453,81 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+const shuffle = p => { for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; };
+
+/* ---------- Match PS5 speed: one full in-game turn = this many mouse counts ---------- */
+function matchClick() {
+  if (run.from === undefined) { run.from = run.countX; return; }
+  const counts = Math.abs(run.countX - run.from), sens = run.sens; endRun();
+  if (counts < 100) { say("That was too little movement. Try again and slide all the way to the second tape."); return; }
+  matched = Number(num(360 / counts / sens)); setField("yaw", matched);
+}
+
+/* ---------- Finder: play several speeds blind, recommend the best ---------- */
+function candidates(s) {                         // near the slider's maximum there is only room below
+  const m = s * 1.2 > MAX_SENS ? [.55, .7, .85, 1] : [.7, .85, 1, 1.2];
+  return [...new Set(m.map(x => x === 1 ? s : niceSens(s * x)))];
+}
+function finderStages(s) {
+  return [{ mode: "flick", sens: s, warmup: true }, ...shuffle(candidates(s)).flatMap(c => [{ mode: "flick", sens: c }, { mode: "track", sens: c }])];
+}
+function startStage() {
+  const st = run.stages[run.stage], now = performance.now();
+  Object.assign(run, { mode: st.mode, sens: st.sens, k: st.sens * run.yaw, aim: { yaw: 0, pitch: 0 }, shots: [], cur: null, flash: null, nextAt: 0,
+    t: null, hold: 0, total: 0, trackSecs: FINDER.trackSeconds, startAt: now + 3000,
+    plan: st.warmup ? flickPlan().slice(0, FINDER.warmup) : shuffle([...FINDER.flicks]) });
+}
+function stageDone(result) {
+  run.stages[run.stage].result = result;
+  if (++run.stage < run.stages.length) return startStage();
+  const done = run.stages.filter(x => !x.warmup), rows = done.filter(x => x.mode === "flick").map(x => ({
+    sens: x.sens, acc: x.result.acc, ms: x.result.ms, track: done.find(y => y.mode === "track" && y.sens === x.sens).result }));
+  finds.push({ t: Date.now(), yaw: run.yaw, current: run.current, matched: isMatched(), rows: rows.sort((a, b) => a.sens - b.sens) });
+  endRun(); save(); renderFound(); $("found").scrollIntoView({ block: "center" });
+}
+// Score each speed against that session's own average, so improving with practice does not
+// favour later sessions. Accuracy counts more than speed; flicks and tracking count equally.
+function analyse(list) {
+  const last = list[list.length - 1]; if (!last) return null;
+  const key = f => f.yaw + "|" + f.current + "|" + f.rows.map(q => q.sens).join();
+  const same = list.filter(f => key(f) === key(last)), rel = (v, all) => mean(all) > 0 ? v / mean(all) * 100 : 100;
+  const flick = q => q.acc / Math.sqrt(Math.max(q.ms, 100) / 1000);
+  const rows = last.rows.map((q, i) => {
+    const pick = fn => mean(same.map(fn));
+    const f = pick(x => rel(flick(x.rows[i]), x.rows.map(flick))), t = pick(x => rel(x.rows[i].track, x.rows.map(z => z.track)));
+    return { sens: q.sens, acc: pick(x => x.rows[i].acc), ms: pick(x => x.rows[i].ms), track: pick(x => x.rows[i].track), f, t, score: (f + t) / 2 };
+  });
+  const top = k => rows.reduce((a, b) => b[k] > a[k] ? b : a), best = top("score"), now = rows.find(q => q.sens === last.current) || best;
+  const enough = rows.some(q => q.acc > 0) && rows.some(q => q.track > 0);
+  return { rows, n: same.length, current: last.current, matched: last.matched, enough, bestFlick: top("f").sens, bestTrack: top("t").sens,
+           pick: best.score - now.score >= FINDER.minGain ? best.sens : now.sens };
+}
+function renderFound() {
+  const a = analyse(finds); $("found").hidden = !a; if (!a) return;
+  const change = a.enough && a.pick !== a.current;
+  $("foundLead").textContent = !a.enough ? "Not enough hits to compare speeds" : change ? "Set Mouse Look Sensitivity to" : "Keep Mouse Look Sensitivity at";
+  $("foundNum").textContent = a.enough ? a.pick : "Try again";
+  $("foundWhy").textContent = !a.enough ? "Click on the red circles and follow the moving one." :
+    `Best for one-shot weapons: ${a.bestFlick}. Best for automatic weapons: ${a.bestTrack}.` + (change ? "" : " No other speed was clearly better than your current one.");
+  $("foundNote").textContent = (a.matched ? "" : "This is only a guess, because the speed was not matched to your PS5 in step 2. ") +
+    (a.n < 3 ? `Based on ${a.n} of 3 recommended plays. Play again before changing the game; results are averaged.` : `Averaged over ${a.n} plays.`) +
+    (a.enough && a.pick === MAX_SENS ? " 100 is the highest setting, so faster speeds were not tested." : "");
+  $("foundRows").replaceChildren(...a.rows.map(q => {
+    const tr = document.createElement("tr");
+    [q.sens + (q.sens === a.current ? " (current)" : ""), Math.round(q.acc) + "%", Math.round(q.ms) + " ms", Math.round(q.track) + "%", Math.round(q.score)]
+      .forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.append(td); });
+    if (q.sens === a.pick) tr.style.fontWeight = "700";
+    return tr;
+  }));
+  $("applyFound").hidden = !change || settings.sens === a.pick;
+  $("applyFound").textContent = `I changed it to ${a.pick} on my PS5`;
+  $("applyFound").onclick = () => { setField("sens", a.pick); $("applyFound").hidden = true; say(`Saved. The next finder will test speeds around ${a.pick}.`); };
+}
+
 /* ---------- Flick test ---------- */
 function flickPlan() {                           // guaranteed mix of short, medium and >90° turns
   const p = Array.from({ length: FLICK.targets }, (_, i) => i % 3 === 0 ? rand(8, 28) : i % 3 === 1 ? rand(28, 85) : rand(95, 170));
-  for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-  return p;
+  return shuffle(p);
 }
 function spawn(now) {
   const dist = run.plan[run.shots.length], from = { ...run.aim };
@@ -448,7 +572,7 @@ function flickFrame(now, dt) {
     drawTarget(run.flash.t, run.aim, "#565a66");
     text(run.flash.label, W / 2, H / 2 + 60, 22, run.flash.hit ? "#5fe08a" : "#ffc53d");
   }
-  text(`Target ${Math.min(run.shots.length + 1, FLICK.targets)} of ${FLICK.targets}`, W / 2, 40, 18);
+  text(`Target ${Math.min(run.shots.length + 1, run.plan.length)} of ${run.plan.length}`, W / 2, 40, 18);
 }
 function shoot(now, timeout) {
   const t = run.cur, click = along(t, run.aim), miss = angleBetween(t, run.aim), hit = !timeout && miss <= t.r;
@@ -458,7 +582,7 @@ function shoot(now, timeout) {
                    landOff: land && land.off, landPct: land && land.pct });
   run.flash = { t, hit, label: timeout ? "Too slow" : hit ? "Hit" : "Miss" };
   run.cur = null; run.nextAt = now + FLICK.gapMs;
-  if (run.shots.length >= FLICK.targets) finishFlick();
+  if (run.shots.length >= run.plan.length) finishFlick();
 }
 function summarize(shots) {
   const fired = shots.filter(s => s.ms !== null), land = shots.filter(s => s.landPct !== null), out = {
@@ -476,9 +600,14 @@ function summarize(shots) {
 function suggestSens(sens, r) {                  // half the error, 3–10% per step
   if (r.verdict !== "too fast" && r.verdict !== "too slow") return null;
   const dir = r.verdict === "too fast" ? -1 : 1, next = niceSens(sens * (1 + dir * clamp(Math.abs(r.bias) / 200, .03, .1)));
-  return next === sens ? sens + dir : next;
+  const v = next === sens ? sens + dir : next;
+  return sens <= MAX_SENS && v > MAX_SENS ? (sens < MAX_SENS ? MAX_SENS : null) : v;
 }
 function finishFlick() {
+  if (run.stages) {
+    const r = summarize(run.shots), ms = mean(run.shots.map(x => x.ms === null ? FLICK.timeoutMs : x.ms));
+    return stageDone({ acc: r.acc, ms });
+  }
   const { sens, dpi, yaw, raw, shots } = run, r = summarize(shots);
   addRun({ type: "flick", sens, dpi, yaw, ...r });
   endRun();
@@ -486,7 +615,7 @@ function finishFlick() {
   $("verdict").textContent = r.verdict === "not enough data" ? "Not enough data for a suggestion" : `Sensitivity looks ${r.verdict}`;
   $("advice").textContent = {
     "too fast": `Your first flick lands past the target on average. Try ${next} and run it again.`,
-    "too slow": `Your first flick stops short of the target on average. Try ${next} and run it again.`,
+    "too slow": `Your first flick stops short of the target on average. ${next ? `Try ${next} and run it again.` : "You are already at the highest in-game setting."}`,
     "about right": "Your first flicks land close to the target on average. Repeat the test to confirm it.",
     "not enough data": "Too few targets had a clear flick. Turn to each target in one motion and click once."
   }[r.verdict];
@@ -497,7 +626,7 @@ function finishFlick() {
     `The suggestion uses where your first flick stopped, as a percentage of its length, because corrections before clicking hide the error. ${BAND.under}% to +${BAND.over}% counts as about right.` + (raw ? "" : " Raw input was unavailable.");
   $("useSuggested").hidden = !next;
   $("useSuggested").textContent = `Set sensitivity to ${next}`;
-  $("useSuggested").onclick = () => { setField("sens", next); $("useSuggested").hidden = true; $("msg").textContent = `Sensitivity set to ${next}. Change it in-game too.`; };
+  $("useSuggested").onclick = () => { setField("sens", next); $("useSuggested").hidden = true; say(`Sensitivity set to ${next}. Change it in-game too.`); };
   showResult();
 }
 
@@ -515,9 +644,10 @@ function trackFrame(now, dt) {
   const on = angleBetween(t, run.aim) <= t.r;
   run.total += dt; if (on) run.hold += dt;
   drawTarget(t, run.aim, on ? "#5fe08a" : "#ff4d5e"); if (!onScreen(t, run.aim)) drawArrow(t, run.aim);
-  text(`${Math.max(0, Math.ceil(TRACK.seconds - (now - run.trackStart) / 1000))} s left`, W / 2, 40, 18);
+  text(`${Math.max(0, Math.ceil(run.trackSecs - (now - run.trackStart) / 1000))} s left`, W / 2, 40, 18);
   text(`On target ${run.total ? Math.round(run.hold / run.total * 100) : 0}%`, W / 2, 66, 18);
-  if (now - run.trackStart >= TRACK.seconds * 1000) {
+  if (now - run.trackStart >= run.trackSecs * 1000) {
+    if (run.stages) return stageDone(run.hold / run.total * 100);
     const { sens, dpi, yaw } = run, score = run.hold / run.total * 100;
     addRun({ type: "track", sens, dpi, yaw, score }); endRun();
     $("verdict").textContent = `On target ${score.toFixed(1)}% of the time`;
@@ -593,15 +723,18 @@ $("metric").onchange = renderChart;
 addEventListener("resize", () => { if (runs.length && !run) renderChart(); });
 $("startFlick").onclick = () => begin("flick");
 $("startTrack").onclick = () => begin("track");
+$("startMatch").onclick = () => begin("match");
+$("startFind").onclick = () => begin("find");
+$("more").addEventListener("toggle", () => { if (runs.length) renderChart(); });
 $("startDpi").onclick = () => begin("dpi");
 $("reset").onclick = () => {
   if (!confirm("Delete all saved results and restore the default settings, including yaw? This cannot be undone.")) return;
   try { localStorage.removeItem(KEY); } catch {}
-  runs = []; settings = { ...DEFAULTS }; fillInputs(); $("calCm").value = ""; $("calTurns").value = 1;
-  $("result").hidden = true; $("msg").textContent = ""; $("dpiOut").textContent = ""; update(); renderHistory();
+  runs = []; finds = []; matched = null; settings = { ...DEFAULTS }; fillInputs(); $("calCm").value = ""; $("calTurns").value = 1;
+  $("result").hidden = true; say(""); $("dpiOut").textContent = ""; update(); renderHistory(); renderFound();
 };
 
-fillInputs(); update(); renderHistory();
+fillInputs(); update(); renderHistory(); renderFound();
 </script>
 </body>
 </html>
