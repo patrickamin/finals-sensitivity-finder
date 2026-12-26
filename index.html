@@ -281,7 +281,7 @@ const signed = (v, d = 1) => { const s = Math.abs(v).toFixed(d); return (Number(
 const niceSens = v => v >= 10 ? Math.round(v) : Number(v.toPrecision(3));
 
 let sayTimer;
-function say(t) { clearTimeout(sayTimer); $("msg").textContent = t; if (t) sayTimer = setTimeout(() => $("msg").textContent = "", 9000); }
+function say(t, ms = 9000) { clearTimeout(sayTimer); $("msg").textContent = t; if (t) sayTimer = setTimeout(() => $("msg").textContent = "", ms); }
 
 /* ---------- Storage ---------- */
 const KEY = "finalsSensitivityFinder.v1";
@@ -391,13 +391,16 @@ let run = null, starting = false;
 async function begin(mode) {
   if (run || starting) return;
   starting = true; say(""); $("arena").hidden = false;
-  let raw = true;
-  try {
-    try { await cv.requestPointerLock({ unadjustedMovement: true }); }
-    catch (e) { if (e.name !== "NotSupportedError") throw e; raw = false; await cv.requestPointerLock(); }
-  } catch {
+  let raw = true, error = null;
+  // Chrome refuses for about a second after Esc, and some setups refuse raw input: retry both ways.
+  for (const [wait, options] of [[0, { unadjustedMovement: true }], [0], [1600, { unadjustedMovement: true }], [0]]) {
+    if (wait) await new Promise(done => setTimeout(done, wait));
+    try { await cv.requestPointerLock(options); raw = !!options; error = null; break; } catch (e) { error = e; }
+  }
+  if (error) {
     $("arena").hidden = true; starting = false;
-    say("Chrome did not capture the mouse. Wait two seconds after pressing Esc, then start again.");
+    say(window.top !== window ? "This is only a preview, and the mouse can't be used here. Download index.html and open it in Google Chrome."
+      : `Chrome could not take control of the mouse. Click the button again. If it keeps failing, send Claude this: ${error.name}: ${error.message}`, 30000);
     return;
   }
   starting = false;
